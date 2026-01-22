@@ -10,6 +10,12 @@ ASkyAbilityCharacter::ASkyAbilityCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 }
 
+void ASkyAbilityCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	AbilitySystemComponent->InitAbilityActorInfo(GetController(), this);
+}
+
 UAbilitySystemComponent* ASkyAbilityCharacter::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;

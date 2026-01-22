@@ -19,6 +19,8 @@ public:
 	// Sets default values for this character's properties
 	ASkyAbilityCharacter();
 
+	virtual void BeginPlay() override;
+
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual void GetOwnedGameplayTags(FGameplayTagContainer& TagContainer) const override;
 		
