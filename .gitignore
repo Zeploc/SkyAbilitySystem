@@ -1,7 +1,6 @@
 /.idea
 /.vs
 /_ReSharper.Caches
-/Binaries
 /Intermediate
 
 *.sln
@@ -10,5 +9,4 @@
 *.exp
 *.lib
 *.patch_*
-*.pdb
 *.target
