@@ -3,7 +3,8 @@
 
 #include "SkyAbilityCharacter.h"
 
-ASkyAbilityCharacter::ASkyAbilityCharacter()
+ASkyAbilityCharacter::ASkyAbilityCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
 {
 	AbilitySystemComponent = CreateDefaultSubobject<USkyAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
  	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
