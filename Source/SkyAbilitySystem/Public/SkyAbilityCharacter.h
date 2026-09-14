@@ -17,8 +17,7 @@ class SKYABILITYSYSTEM_API ASkyAbilityCharacter : public ACharacter, public ISky
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this character's properties
-	ASkyAbilityCharacter();
+	ASkyAbilityCharacter(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual void GetOwnedGameplayTags(FGameplayTagContainer& TagContainer) const override;
