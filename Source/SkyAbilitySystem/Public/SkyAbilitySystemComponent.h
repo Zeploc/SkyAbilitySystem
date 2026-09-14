@@ -50,6 +50,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Abilities", Meta = (DisplayName = "SetLooseGameplayTagCount"))
 	void K2_SetLooseGameplayTagCount(const FGameplayTag GameplayTag, int32 NewCount);
 
+	/** Stores a press of InputTag for the abilities granted with InputTag. ProcessAbilityInput uses the press. */
+	void AbilityInputTagPressed(const FGameplayTag& InputTag);
+
+	/** Stores a release of InputTag for the abilities granted with InputTag. ProcessAbilityInput uses the release. */
+	void AbilityInputTagReleased(const FGameplayTag& InputTag);
+
+	/** Activates the abilities that the stored input presses and holds trigger, sends the input events to active abilities, and clears the presses and releases. Call once per frame, after input. */
+	void ProcessAbilityInput(float DeltaTime, bool bGamePaused);
+
+	/** Clears the stored input presses, holds, and releases. */
+	void ClearAbilityInput();
+
 	/* Only when a new tag is added or tag count is 0 */
 	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameplayTagModified, FGameplayTag, Tag, bool, bWasAdded);
 	UPROPERTY(BlueprintAssignable, Category = "Abilities")
@@ -88,4 +100,22 @@ protected:
 
 	UPROPERTY()
 	TMap<TObjectPtr<UObject>, FGameplayTagContainer> InstigatorToggles;
+
+	virtual void AbilitySpecInputPressed(FGameplayAbilitySpec& Spec) override;
+	virtual void AbilitySpecInputReleased(FGameplayAbilitySpec& Spec) override;
+
+private:
+	void AddInputPressesToActivate(TArray<FGameplayAbilitySpecHandle>& OutAbilitiesToActivate);
+	void AddInputHoldsToActivate(TArray<FGameplayAbilitySpecHandle>& OutAbilitiesToActivate);
+	void ReleaseInputs();
+	void InvokeInputEvent(EAbilityGenericReplicatedEvent::Type EventType, const FGameplayAbilitySpec& Spec);
+
+	/** Abilities whose input tag was pressed since the last ProcessAbilityInput. */
+	TArray<FGameplayAbilitySpecHandle> InputPressedSpecHandles;
+
+	/** Abilities whose input tag was released since the last ProcessAbilityInput. */
+	TArray<FGameplayAbilitySpecHandle> InputReleasedSpecHandles;
+
+	/** Abilities whose input tag is held. */
+	TArray<FGameplayAbilitySpecHandle> InputHeldSpecHandles;
 };

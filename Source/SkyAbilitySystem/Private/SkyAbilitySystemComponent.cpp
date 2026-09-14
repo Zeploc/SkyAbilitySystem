@@ -3,6 +3,17 @@
 
 #include "SkyAbilitySystemComponent.h"
 
+#include "SkyGameplayAbility.h"
+
+namespace SkyAbilityInput
+{
+	/** Activation policy of the ability of Spec. An ability that is not a USkyGameplayAbility activates on the frame that its input is pressed. */
+	static ESkyAbilityActivationPolicy GetActivationPolicy(const FGameplayAbilitySpec& Spec)
+	{
+		const USkyGameplayAbility* SkyAbility = Cast<USkyGameplayAbility>(Spec.Ability);
+		return SkyAbility != nullptr ? SkyAbility->GetActivationPolicy() : ESkyAbilityActivationPolicy::OnInputTriggered;
+	}
+}
 
 void USkyAbilitySystemComponent::BeginPlay()
 {
@@ -135,4 +146,154 @@ void USkyAbilitySystemComponent::K2_RemoveLooseGameplayTags(const FGameplayTagCo
 void USkyAbilitySystemComponent::K2_SetLooseGameplayTagCount(const FGameplayTag GameplayTag, int32 NewCount)
 {
 	SetLooseGameplayTagCount(GameplayTag, NewCount);
+}
+
+void USkyAbilitySystemComponent::AbilityInputTagPressed(const FGameplayTag& InputTag)
+{
+	if (!InputTag.IsValid())
+	{
+		return;
+	}
+
+	for (const FGameplayAbilitySpec& AbilitySpec : ActivatableAbilities.Items)
+	{
+		if (AbilitySpec.Ability != nullptr && AbilitySpec.GetDynamicSpecSourceTags().HasTagExact(InputTag))
+		{
+			InputPressedSpecHandles.AddUnique(AbilitySpec.Handle);
+			InputHeldSpecHandles.AddUnique(AbilitySpec.Handle);
+		}
+	}
+}
+
+void USkyAbilitySystemComponent::AbilityInputTagReleased(const FGameplayTag& InputTag)
+{
+	if (!InputTag.IsValid())
+	{
+		return;
+	}
+
+	for (const FGameplayAbilitySpec& AbilitySpec : ActivatableAbilities.Items)
+	{
+		if (AbilitySpec.Ability != nullptr && AbilitySpec.GetDynamicSpecSourceTags().HasTagExact(InputTag))
+		{
+			InputReleasedSpecHandles.AddUnique(AbilitySpec.Handle);
+			InputHeldSpecHandles.Remove(AbilitySpec.Handle);
+		}
+	}
+}
+
+void USkyAbilitySystemComponent::ProcessAbilityInput(float DeltaTime, bool bGamePaused)
+{
+	TArray<FGameplayAbilitySpecHandle> AbilitiesToActivate;
+	AddInputHoldsToActivate(AbilitiesToActivate);
+	AddInputPressesToActivate(AbilitiesToActivate);
+
+	// Activate after the press pass, so a press that activates an ability does not also send that ability an input event.
+	for (const FGameplayAbilitySpecHandle& AbilitySpecHandle : AbilitiesToActivate)
+	{
+		TryActivateAbility(AbilitySpecHandle);
+	}
+
+	ReleaseInputs();
+
+	InputPressedSpecHandles.Reset();
+	InputReleasedSpecHandles.Reset();
+}
+
+void USkyAbilitySystemComponent::ClearAbilityInput()
+{
+	InputPressedSpecHandles.Reset();
+	InputReleasedSpecHandles.Reset();
+	InputHeldSpecHandles.Reset();
+}
+
+void USkyAbilitySystemComponent::AddInputHoldsToActivate(TArray<FGameplayAbilitySpecHandle>& OutAbilitiesToActivate)
+{
+	for (const FGameplayAbilitySpecHandle& SpecHandle : InputHeldSpecHandles)
+	{
+		const FGameplayAbilitySpec* AbilitySpec = FindAbilitySpecFromHandle(SpecHandle);
+		if (AbilitySpec == nullptr || AbilitySpec->Ability == nullptr || AbilitySpec->IsActive())
+		{
+			continue;
+		}
+
+		if (SkyAbilityInput::GetActivationPolicy(*AbilitySpec) == ESkyAbilityActivationPolicy::WhileInputActive)
+		{
+			OutAbilitiesToActivate.AddUnique(AbilitySpec->Handle);
+		}
+	}
+}
+
+void USkyAbilitySystemComponent::AddInputPressesToActivate(TArray<FGameplayAbilitySpecHandle>& OutAbilitiesToActivate)
+{
+	for (const FGameplayAbilitySpecHandle& SpecHandle : InputPressedSpecHandles)
+	{
+		FGameplayAbilitySpec* AbilitySpec = FindAbilitySpecFromHandle(SpecHandle);
+		if (AbilitySpec == nullptr || AbilitySpec->Ability == nullptr)
+		{
+			continue;
+		}
+
+		AbilitySpec->InputPressed = true;
+
+		if (AbilitySpec->IsActive())
+		{
+			AbilitySpecInputPressed(*AbilitySpec);
+		}
+		else if (SkyAbilityInput::GetActivationPolicy(*AbilitySpec) == ESkyAbilityActivationPolicy::OnInputTriggered)
+		{
+			OutAbilitiesToActivate.AddUnique(AbilitySpec->Handle);
+		}
+	}
+}
+
+void USkyAbilitySystemComponent::ReleaseInputs()
+{
+	for (const FGameplayAbilitySpecHandle& SpecHandle : InputReleasedSpecHandles)
+	{
+		FGameplayAbilitySpec* AbilitySpec = FindAbilitySpecFromHandle(SpecHandle);
+		if (AbilitySpec == nullptr || AbilitySpec->Ability == nullptr)
+		{
+			continue;
+		}
+
+		AbilitySpec->InputPressed = false;
+
+		if (AbilitySpec->IsActive())
+		{
+			AbilitySpecInputReleased(*AbilitySpec);
+		}
+	}
+}
+
+void USkyAbilitySystemComponent::AbilitySpecInputPressed(FGameplayAbilitySpec& Spec)
+{
+	Super::AbilitySpecInputPressed(Spec);
+
+	// The Wait Input Press ability task listens for this event, and bReplicateInputDirectly is not used.
+	InvokeInputEvent(EAbilityGenericReplicatedEvent::InputPressed, Spec);
+}
+
+void USkyAbilitySystemComponent::AbilitySpecInputReleased(FGameplayAbilitySpec& Spec)
+{
+	Super::AbilitySpecInputReleased(Spec);
+
+	// The Wait Input Release ability task listens for this event, and bReplicateInputDirectly is not used.
+	InvokeInputEvent(EAbilityGenericReplicatedEvent::InputReleased, Spec);
+}
+
+void USkyAbilitySystemComponent::InvokeInputEvent(EAbilityGenericReplicatedEvent::Type EventType, const FGameplayAbilitySpec& Spec)
+{
+	if (!Spec.IsActive())
+	{
+		return;
+	}
+
+	const UGameplayAbility* AbilityInstance = Spec.GetPrimaryInstance();
+	if (AbilityInstance == nullptr)
+	{
+		return;
+	}
+
+	InvokeReplicatedEvent(EventType, Spec.Handle, AbilityInstance->GetCurrentActivationInfo().GetActivationPredictionKey());
 }

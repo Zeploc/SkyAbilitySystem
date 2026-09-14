@@ -9,6 +9,16 @@ The Sky Ability System is a custom gameplay ability system plugin for Unreal Eng
 - Exposed component event bindings for any gameplay tag being modified
   - **NOTE** As of now, these events will only trigger the *first* tag added, not following ones
 - Blueprint exposed functions for adding, removing and setting tags directly
+- Ability input by gameplay tag: `AbilityInputTagPressed`, `AbilityInputTagReleased`, and `ProcessAbilityInput`
+
+### `SkyAbilityUtils`
+- `GrantTagsWithEffect` applies an infinite gameplay effect that grants tags to any ability system component, and returns its handle
+
+### Ability Input
+- `SkyAbilitySet` entries take an `InputTag`. The granted ability answers that input tag.
+- `SkyInputConfig` maps input actions to input tags. Call `BindAbilityActions` in `SetupPlayerInputComponent`.
+- `SkyGameplayAbility` sets the activation policy: `OnInputTriggered` or `WhileInputActive`.
+- `SkyAbilityPlayerController` calls `ProcessAbilityInput` on the pawn ability system component each frame.
 
 ### `SkyAbilitySystemInterface`
 - Exposed adding, removing and setting tag counts

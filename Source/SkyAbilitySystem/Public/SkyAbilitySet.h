@@ -6,6 +6,7 @@
 #include "ActiveGameplayEffectHandle.h"
 #include "Engine/DataAsset.h"
 #include "GameplayAbilitySpecHandle.h"
+#include "GameplayTagContainer.h"
 
 #include "SkyAbilitySet.generated.h"
 
@@ -27,6 +28,10 @@ struct FSkyAbilitySetGameplayAbility
 	/** Level of the granted ability. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ability")
 	int32 AbilityLevel = 1;
+
+	/** Input tag that activates the ability. Unset if no input activates the ability. */
+	UPROPERTY(EditDefaultsOnly, Category = "Ability", meta = (Categories = "InputTag"))
+	FGameplayTag InputTag;
 };
 
 /** Gameplay effect that an ability set applies. */

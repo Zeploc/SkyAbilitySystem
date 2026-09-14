@@ -26,6 +26,7 @@ public class SkyAbilitySystem : ModuleRules
 			new string[]
 			{
 				"Core",
+				"EnhancedInput",
 				"GameplayTags",
 				"GameplayAbilities"
 				// ... add other public dependencies that you statically link with here ...

@@ -86,6 +86,7 @@ void USkyAbilitySet::GiveGameplayAbilities(UAbilitySystemComponent* AbilitySyste
 
 		FGameplayAbilitySpec AbilitySpec(AbilityToGrant.Ability, AbilityToGrant.AbilityLevel);
 		AbilitySpec.SourceObject = SourceObject;
+		AbilitySpec.GetDynamicSpecSourceTags().AddTag(AbilityToGrant.InputTag);
 
 		const FGameplayAbilitySpecHandle AbilitySpecHandle = AbilitySystemComponent->GiveAbility(AbilitySpec);
 		if (OutGrantedHandles != nullptr)
